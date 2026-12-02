@@ -1,0 +1,9 @@
+{
+  "name": "Il mio diario alimentare",
+  "short_name": "Diario alimentare",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fbf8f0",
+  "theme_color": "#718879",
+  "description": "Diario personale per alimentazione, sintomi e tolleranza"
+}

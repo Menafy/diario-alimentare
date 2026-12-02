@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#718879"><link rel="manifest" href="manifest.json">
+<title>Il mio diario alimentare</title>
+<style>
+:root{--sage:#718879;--sage2:#e5eee5;--cream:#fbf8f0;--ink:#29352d;--muted:#6b756d;--line:#e4e6dc}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--sage);color:white;padding:22px 18px 18px}header h1{margin:0;font-size:1.45rem}header p{margin:5px 0 0;font-size:.92rem;opacity:.92}
+nav{display:flex;gap:7px;overflow:auto;padding:12px;background:#fff;position:sticky;top:0;border-bottom:1px solid var(--line);z-index:2}
+nav button{border:0;background:#f0f3ed;color:var(--ink);border-radius:20px;padding:9px 13px;white-space:nowrap;font-weight:600}
+nav button.active{background:var(--sage);color:white}
+main{max-width:850px;margin:auto;padding:16px}
+section{display:none}section.active{display:block}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 2px 8px #253c2510}
+h2{font-size:1.15rem;margin:0 0 12px}h3{font-size:1rem;margin:14px 0 8px}
+label{display:block;font-size:.9rem;font-weight:600;margin:9px 0 5px}
+input,select,textarea{width:100%;border:1px solid #d7ddd4;border-radius:10px;padding:10px;background:#fff;color:var(--ink);font:inherit}
+textarea{min-height:75px}button.primary{background:var(--sage);color:white;border:0;border-radius:10px;padding:11px 15px;font-weight:700;margin-top:10px}
+button.small{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 9px;color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.food{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid #f0f1eb}
+.food:last-child{border:0}.dot{width:12px;height:12px;border-radius:50%;flex:none}.green{background:#75a77c}.yellow{background:#e5b64e}.red{background:#d77972}
+.foodname{flex:1}.food select{width:auto;min-width:110px;padding:7px}
+.pill{font-size:.8rem;color:var(--muted);background:#f3f5ef;padding:4px 8px;border-radius:20px}
+.entry{border-bottom:1px solid var(--line);padding:10px 0}.entry:last-child{border:0}
+small,.hint{color:var(--muted);font-size:.85rem}.empty{color:var(--muted);font-style:italic}
+@media(max-width:520px){.row{grid-template-columns:1fr}main{padding:12px}}
+</style></head>
+<body>
+<header><h1>🌿 Il mio diario alimentare</h1><p>Alimentazione, sintomi e tolleranza personale</p></header>
+<nav id="tabs">
+<button class="active" data-tab="foods">Alimenti</button><button data-tab="diary">Diario</button><button data-tab="drinks">Bevande</button><button data-tab="meds">Farmaci</button><button data-tab="recipes">Ricette</button><button data-tab="menu">Menu</button>
+</nav>
+<main>
+<section id="foods" class="active">
+<div class="card"><h2>Alimenti: guida generale</h2><p class="hint">Indicazioni orientative: la tolleranza varia da persona a persona. La tua lista personale non modifica questa guida.</p>
+<div class="row"><div><label>Filtra alimenti</label><input id="foodSearch" placeholder="Cerca…"></div><div><label>Categoria</label><select id="foodCategory"><option value="">Tutte</option></select></div></div>
+<div id="generalFoods"></div></div>
+<div class="card"><h2>La mia tolleranza</h2><p class="hint">Sposta un alimento in base a come stai e aggiungi una nota personale.</p>
+<div class="row"><div><label>Alimento</label><input id="personalFood" placeholder="Es. cioccolato"></div><div><label>La mia categoria</label><select id="personalColor"><option value="green">🟢 Di solito lo tollero</option><option value="yellow">🟡 Da provare / limitare</option><option value="red">🔴 In questo periodo mi dà fastidio</option></select></div></div>
+<label>Nota (facoltativa)</label><input id="personalNote" placeholder="Es. solo in piccole quantità">
+<button class="primary" onclick="addPersonalFood()">Aggiungi alla mia lista</button><div id="personalFoods"></div></div>
+</section>
+<section id="diary"><div class="card"><h2>Diario di pasti e sintomi</h2>
+<label>Data e ora</label><input id="diaryDate" type="datetime-local">
+<div class="row"><div><label>Tipo</label><select id="mealType"><option>Colazione</option><option>Spuntino</option><option>Pranzo</option><option>Cena</option><option>Altro</option></select></div><div><label>Sintomi (se presenti)</label><input id="symptoms" placeholder="Bruciore, nausea…"></div></div>
+<label>Cosa hai mangiato / note</label><textarea id="mealText" placeholder="Alimenti e quantità, come ti sei sentita…"></textarea>
+<button class="primary" onclick="addDiary()">Salva nel diario</button><div id="diaryList"></div></div></section>
+<section id="drinks"><div class="card"><h2>Diario delle bevande</h2><label>Data e ora</label><input id="drinkDate" type="datetime-local">
+<div class="row"><div><label>Bevanda</label><select id="drinkType"><option>Acqua naturale</option><option>Acqua frizzante</option><option>Tè</option><option>Tisana</option><option>Camomilla</option><option>Succo</option><option>Altra bevanda</option></select></div><div><label>Quantità (ml)</label><input id="drinkAmount" type="number" min="1" value="200"></div></div>
+<button class="primary" onclick="addDrink()">Registra bevanda</button><p id="drinkTotals" class="pill"></p><div id="drinkList"></div></div></section>
+<section id="meds"><div class="card"><h2>Diario farmaci</h2><p class="hint">Usa questa sezione per segnare la terapia prescritta. Non cambiare dose o orari senza il medico.</p>
+<label>Nome farmaco</label><input id="medName" placeholder="Nome">
+<div class="row"><div><label>Dose</label><input id="medDose" placeholder="Dose prescritta"></div><div><label>Orario</label><input id="medTime" type="time"></div></div>
+<label>Nota</label><input id="medNote" placeholder="Es. dopo colazione">
+<button class="primary" onclick="addMed()">Aggiungi farmaco</button><div id="medList"></div><h3>Segna una dose</h3>
+<label>Farmaco</label><select id="medSelect"></select><div class="row"><div><label>Data e ora</label><input id="doseDate" type="datetime-local"></div><div><label>Esito</label><select id="doseStatus"><option>Preso</option><option>Non preso</option></select></div></div>
+<label>Motivo / nota</label><input id="doseReason" placeholder="Facoltativo"><button class="primary" onclick="addDose()">Registra dose</button><div id="doseList"></div></div></section>
+<section id="recipes"><div class="card"><h2>Ricettario</h2><label>Nome ricetta</label><input id="recipeName" placeholder="Nome">
+<div class="row"><div><label>Categoria</label><select id="recipeCategory"><option>Colazione</option><option>Pranzo</option><option>Cena</option><option>Spuntino</option><option>Dolce</option></select></div><div><label>Tempo (minuti)</label><input id="recipeTime" type="number" min="0"></div></div>
+<label>Ingredienti e quantità</label><textarea id="recipeIngredients" placeholder="Ingredienti in grammi…"></textarea><label>Procedimento</label><textarea id="recipeSteps"></textarea><label>Note di tolleranza</label><input id="recipeNote" placeholder="Come l'hai tollerata">
+<button class="primary" onclick="addRecipe()">Salva ricetta</button><div id="recipeList"></div></div></section>
+<section id="menu"><div class="card"><h2>Menu settimanale</h2><p class="hint">Puoi annotare il menu giorno per giorno e modificarlo quando vuoi.</p><div id="weekMenu"></div><button class="primary" onclick="saveMenu()">Salva menu</button></div></section>
+<footer class="hint" style="text-align:center;padding:12px">I dati restano salvati su questo dispositivo. Fai periodicamente una copia delle informazioni importanti.</footer>
+</main>
+<script>
+const general=[
+["Pasta e riso","Pasta semplice","green"],["Pasta e riso","Riso","green"],["Pasta e riso","Pasta al pomodoro","yellow"],["Pasta e riso","Pasta con panna/salse ricche","red"],["Pane e cereali","Pane semplice","yellow"],["Pane e cereali","Cracker semplici","green"],["Pane e cereali","Prodotti molto integrali","yellow"],["Verdure","Zucchine","green"],["Verdure","Carote","green"],["Verdure","Patate","green"],["Verdure","Pomodoro e salsa","yellow"],["Verdure","Peperoni","red"],["Verdure","Cipolla e aglio","yellow"],["Frutta","Banana","green"],["Frutta","Mela o pera","yellow"],["Frutta","Agrumi","red"],["Proteine","Pollo","green"],["Proteine","Uova","green"],["Proteine","Tonno in scatola","yellow"],["Proteine","Carne rossa grassa","red"],["Proteine","Legumi","yellow"],["Latticini","Mozzarella","yellow"],["Latticini","Formaggi stagionati","yellow"],["Latticini","Panna e formaggi molto grassi","red"],["Condimenti","Olio in quantità moderata","green"],["Condimenti","Fritture","red"],["Condimenti","Burro in quantità abbondante","red"],["Dolci","Biscotti semplici","yellow"],["Dolci","Cioccolato","red"],["Dolci","Dolci molto cremosi","red"],["Bevande","Acqua naturale","green"],["Bevande","Acqua frizzante","yellow"],["Bevande","Tè nero","yellow"],["Bevande","Caffè","red"],["Bevande","Bibite gassate","red"],["Bevande","Alcolici","red"],["Altro","Menta","yellow"],["Altro","Spezie piccanti","red"]
+];
+const colors={green:"Verde",yellow:"Giallo",red:"Rosso"};
+let state=JSON.parse(localStorage.getItem("refluxApp")||'{"personal":[],"diary":[],"drinks":[],"meds":[],"doses":[],"recipes":[],"menu":{}}');
+function save(){localStorage.setItem("refluxApp",JSON.stringify(state));renderAll()}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function stamp(id){let e=document.getElementById(id);if(e&&!e.value)e.value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)}
+["diaryDate","drinkDate","doseDate"].forEach(stamp);
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button,main section").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.getElementById(b.dataset.tab).classList.add("active")});
+function fillCategories(){let cats=[...new Set(general.map(x=>x[0]))];foodCategory.innerHTML='<option value="">Tutte</option>'+cats.map(c=>`<option>${c}</option>`).join("")}
+function renderFoods(){let q=foodSearch.value.toLowerCase(),cat=foodCategory.value;generalFoods.innerHTML=general.filter(x=>(!q||x[1].toLowerCase().includes(q))&&(!cat||x[0]===cat)).map(x=>`<div class="food"><span class="dot ${x[2]}"></span><span class="foodname">${esc(x[1])} <small>${esc(x[0])}</small></span><span class="pill">${colors[x[2]]}</span></div>`).join("")}
+function addPersonalFood(){let name=personalFood.value.trim();if(!name)return;state.personal.push({name,color:personalColor.value,note:personalNote.value});personalFood.value="";personalNote.value="";save()}
+function renderPersonal(){personalFoods.innerHTML=state.personal.map((x,i)=>`<div class="food"><span class="dot ${x.color}"></span><span class="foodname">${esc(x.name)}<br><small>${esc(x.note)}</small></span><select onchange="state.personal[${i}].color=this.value;save()"><option value="green" ${x.color==="green"?"selected":""}>Verde</option><option value="yellow" ${x.color==="yellow"?"selected":""}>Giallo</option><option value="red" ${x.color==="red"?"selected":""}>Rosso</option></select><button class="small" onclick="state.personal.splice(${i},1);save()">×</button></div>`).join("")}
+function addDiary(){state.diary.unshift({date:diaryDate.value,type:mealType.value,symptoms:symptoms.value,text:mealText.value});mealText.value="";symptoms.value="";save()}
+function renderDiary(){diaryList.innerHTML=state.diary.map(x=>`<div class="entry"><b>${esc(x.type)}</b> <small>${esc(x.date)}</small><p>${esc(x.text)}</p>${x.symptoms?`<span class="pill">Sintomi: ${esc(x.symptoms)}</span>`:""}</div>`).join("")||'<p class="empty">Nessuna registrazione ancora.</p>'}
+function addDrink(){state.drinks.unshift({date:drinkDate.value,type:drinkType.value,amount:+drinkAmount.value});save()}
+function renderDrinks(){let total=state.drinks.reduce((s,x)=>s+x.amount,0),water=state.drinks.filter(x=>x.type.startsWith("Acqua")).reduce((s,x)=>s+x.amount,0);drinkTotals.textContent=`Acqua: ${water} ml · Bevande totali: ${total} ml`;drinkList.innerHTML=state.drinks.map(x=>`<div class="entry">${esc(x.date)} · ${esc(x.type)} · ${x.amount} ml</div>`).join("")||'<p class="empty">Nessuna bevanda registrata.</p>'}
+function addMed(){if(!medName.value.trim())return;state.meds.push({name:medName.value,dose:medDose.value,time:medTime.value,note:medNote.value});medName.value="";medDose.value="";medTime.value="";medNote.value="";save()}
+function renderMeds(){medList.innerHTML=state.meds.map((x,i)=>`<div class="entry"><b>${esc(x.name)}</b> · ${esc(x.dose)} · ${esc(x.time)}<br><small>${esc(x.note)}</small> <button class="small" onclick="state.meds.splice(${i},1);save()">Rimuovi</button></div>`).join("")||'<p class="empty">Aggiungi la terapia prescritta.</p>';medSelect.innerHTML=state.meds.map((x,i)=>`<option value="${i}">${esc(x.name)} ${esc(x.dose)}</option>`).join("")}
+function addDose(){if(!state.meds.length)return;state.doses.unshift({name:state.meds[+medSelect.value].name,date:doseDate.value,status:doseStatus.value,reason:doseReason.value});doseReason.value="";save()}
+function renderDoses(){doseList.innerHTML=state.doses.map(x=>`<div class="entry">${esc(x.date)} · <b>${esc(x.name)}</b> · ${esc(x.status)} ${x.reason?"· "+esc(x.reason):""}</div>`).join("")}
+function addRecipe(){if(!recipeName.value.trim())return;state.recipes.unshift({name:recipeName.value,category:recipeCategory.value,time:recipeTime.value,ingredients:recipeIngredients.value,steps:recipeSteps.value,note:recipeNote.value});recipeName.value="";recipeIngredients.value="";recipeSteps.value="";recipeNote.value="";save()}
+function renderRecipes(){recipeList.innerHTML=state.recipes.map(x=>`<div class="entry"><b>${esc(x.name)}</b> <span class="pill">${esc(x.category)} · ${esc(x.time)} min</span><p><b>Ingredienti</b><br>${esc(x.ingredients)}</p><p><b>Procedimento</b><br>${esc(x.steps)}</p><small>${esc(x.note)}</small></div>`).join("")||'<p class="empty">Le tue ricette appariranno qui.</p>'}
+const days=["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato","Domenica"],meals=["Colazione","Pranzo","Cena"];
+function renderMenu(){weekMenu.innerHTML=days.map((d,i)=>`<h3>${d}</h3><div class="row">${meals.map(m=>`<div><label>${m}</label><input data-menu="${i}-${m}" value="${esc(state.menu[i+"-"+m]||"")}" placeholder="Scrivi il pasto"></div>`).join("")}</div>`).join("")}
+function saveMenu(){document.querySelectorAll("[data-menu]").forEach(x=>state.menu[x.dataset.menu]=x.value);save();alert("Menu salvato")}
+function renderAll(){renderFoods();renderPersonal();renderDiary();renderDrinks();renderMeds();renderDoses();renderRecipes();renderMenu()}
+foodSearch.oninput=renderFoods;foodCategory.onchange=renderFoods;fillCategories();renderAll();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script></body></html>
