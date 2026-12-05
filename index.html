@@ -24,13 +24,14 @@ button.small{border:1px solid var(--line);background:#fff;border-radius:9px;padd
 .foodname{flex:1}.food select{width:auto;min-width:110px;padding:7px}
 .pill{font-size:.8rem;color:var(--muted);background:#f3f5ef;padding:4px 8px;border-radius:20px}
 .entry{border-bottom:1px solid var(--line);padding:10px 0}.entry:last-child{border:0}
+.food-group{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:#fff}.food-group summary{cursor:pointer;list-style:none;padding:13px 15px;font-weight:650;display:flex;align-items:center;justify-content:space-between}.food-group summary::-webkit-details-marker{display:none}.food-group summary:after{content:"＋";font-size:1.1rem;color:var(--muted)}.food-group[open] summary:after{content:"−"}.food-group .food{padding:10px 15px;border-top:1px solid var(--line)}.food-group.green summary{background:#edf4ec}.food-group.yellow summary{background:#fbf4df}.food-group.red summary{background:#f8eaea}.template-row{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0}.template-row>div{flex:1;min-width:190px}
 small,.hint{color:var(--muted);font-size:.85rem}.empty{color:var(--muted);font-style:italic}
 @media(max-width:520px){.row{grid-template-columns:1fr}main{padding:12px}}
 </style></head>
 <body>
 <header><h1>🌿 Il mio diario alimentare</h1><p>Alimentazione, sintomi e tolleranza personale</p></header>
 <nav id="tabs">
-<button class="active" data-tab="foods">Alimenti</button><button data-tab="diary">Diario</button><button data-tab="drinks">Bevande</button><button data-tab="meds">Farmaci</button><button data-tab="recipes">Ricette</button><button data-tab="menu">Menu</button>
+<button class="active" data-tab="foods">Alimenti</button><button data-tab="meds">Farmaci</button><button data-tab="menu">Menù</button><button data-tab="diary">Diario</button><button data-tab="recipes">Ricette</button><button data-tab="drinks">Bevande</button>
 </nav>
 <main>
 <section id="foods" class="active">
@@ -64,6 +65,7 @@ small,.hint{color:var(--muted);font-size:.85rem}.empty{color:var(--muted);font-s
 <button class="primary" onclick="addRecipe()">Salva ricetta</button><div id="recipeList"></div></div></section>
 <section id="menu"><div class="card"><h2>I miei menu settimanali</h2><p class="hint">Crea più settimane, modifica liberamente pasti, quantità e calorie, duplica un menu oppure elimina quelli che non ti servono. Le modifiche vengono salvate su questo dispositivo.</p>
 <div class="row"><div><label>Menu da modificare</label><select id="menuSelect" onchange="selectMenu(this.value)"></select></div><div style="align-self:end"><button class="primary" onclick="createMenu()">＋ Nuovo menu</button></div></div>
+<div class="template-row"><div><label>Menù già pronti</label><select id="menuTemplateSelect"><option value="">Scegli un modello settimanale…</option><option value="equilibrato">Menù settimanale equilibrato</option><option value="semplice">Menù semplice e pratico</option><option value="vario">Menù vario</option></select></div><button class="primary" onclick="createFromTemplate()">＋ Aggiungi questo menù</button></div><p class="hint">I modelli vengono copiati nei tuoi menù: potrai modificarli liberamente senza cambiare il modello originale o gli altri menù.</p>
 <div class="row"><button class="small" onclick="duplicateMenu()">Duplica menu</button><button class="small" onclick="renameMenu()">Rinomina</button><button class="small" onclick="deleteMenu()">Elimina menu</button></div>
 <p class="hint">Per ogni pasto puoi scrivere alimenti, grammi e calorie. Puoi cambiare tutto quando vuoi.</p><div id="weekMenu"></div><button class="primary" onclick="saveMenu()">Salva modifiche</button><p id="menuStatus" class="hint"></p></div></section>
 <footer class="hint" style="text-align:center;padding:12px">I dati restano salvati su questo dispositivo. Fai periodicamente una copia delle informazioni importanti.</footer>
@@ -92,7 +94,16 @@ function stamp(id){let e=document.getElementById(id);if(e&&!e.value)e.value=new 
 ["diaryDate","drinkDate"].forEach(stamp);
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button,main section").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.getElementById(b.dataset.tab).classList.add("active")});
 function fillCategories(){let cats=[...new Set(defaultGeneral.map(x=>x[0]))];foodCategory.innerHTML='<option value="">Tutte</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join("")}
-function renderFoods(){let q=foodSearch.value.toLowerCase(),cat=foodCategory.value;generalFoods.innerHTML=defaultGeneral.filter(x=>(!q||(x[1]+" "+(x[3]||"")).toLowerCase().includes(q))&&(!cat||x[0]===cat)).map(x=>`<div class="food"><span class="dot ${x[2]}"></span><span class="foodname"><b>${esc(x[1])}</b> <small>${esc(x[0])}</small><span class="foodnote">${esc(x[3]||"")}</span></span></div>`).join("")||'<p class="empty">Nessun alimento trovato.</p>'}
+function renderFoods(){
+ let q=foodSearch.value.toLowerCase(),cat=foodCategory.value;
+ let filtered=defaultGeneral.filter(x=>(!q||(x[1]+" "+(x[3]||"")).toLowerCase().includes(q))&&(!cat||x[0]===cat));
+ const labels={green:"🟢 Alimenti verdi – spesso meglio tollerati",yellow:"🟡 Alimenti gialli – da valutare secondo la tolleranza",red:"🔴 Alimenti rossi – possibili fattori scatenanti"};
+ generalFoods.innerHTML=["green","yellow","red"].map(color=>{
+  let items=filtered.filter(x=>x[2]===color); if(!items.length)return "";
+  let body=items.map(x=>`<div class="food"><span class="dot ${x[2]}"></span><span class="foodname"><b>${esc(x[1])}</b> <small>${esc(x[0])}</small><span class="foodnote">${esc(x[3]||"")}</span></span></div>`).join("");
+  return `<details class="food-group ${color}" ${q?"open":""}><summary>${labels[color]} <span class="pill">${items.length}</span></summary>${body}</details>`;
+ }).join("")||'<p class="empty">Nessun alimento trovato.</p>';
+}
 function addPersonalFood(){let name=personalFood.value.trim();if(!name)return;state.personal.push({name,color:personalColor.value,note:personalNote.value});personalFood.value="";personalNote.value="";save()}
 function renderPersonal(){personalFoods.innerHTML=state.personal.map((x,i)=>`<div class="food"><span class="dot ${x.color}"></span><span class="foodname"><b>${esc(x.name)}</b><br><small>${esc(x.note)}</small></span><select onchange="state.personal[${i}].color=this.value;save()"><option value="green" ${x.color==="green"?"selected":""}>🟢 Verde</option><option value="yellow" ${x.color==="yellow"?"selected":""}>🟡 Giallo</option><option value="red" ${x.color==="red"?"selected":""}>🔴 Rosso</option></select><button class="small" onclick="editPersonal(${i})">Modifica</button><button class="small" onclick="state.personal.splice(${i},1);save()">×</button></div>`).join("")}
 function editPersonal(i){let x=state.personal[i],n=prompt("Nome alimento:",x.name);if(n===null)return;let note=prompt("Nota personale:",x.note||"");if(note===null)return;x.name=n.trim()||x.name;x.note=note.trim();save()}
@@ -113,6 +124,42 @@ function addRecipe(){if(!recipeName.value.trim())return;state.recipes.unshift({n
 function renderRecipes(){recipeList.innerHTML=state.recipes.map(x=>`<div class="entry"><b>${esc(x.name)}</b> <span class="pill">${esc(x.category)} · ${esc(x.time)} min</span><p><b>Ingredienti</b><br>${esc(x.ingredients)}</p><p><b>Procedimento</b><br>${esc(x.steps)}</p><small>${esc(x.note)}</small></div>`).join("")||'<p class="empty">Le tue ricette appariranno qui.</p>'}
 const days=["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato","Domenica"];
 const mealSlots=["Colazione","Spuntino mattina","Pranzo","Merenda","Cena"];
+const menuTemplates={
+ equilibrato:{name:"Menù settimanale equilibrato",meals:[
+ ["Pane tostato e ricotta","Frutta","Pasta con zucchine","Pollo al forno con patate","Banana"],
+ ["Fette biscottate e marmellata","Frutta","Riso con verdure","Frittata con carote cotte","Cracker"],
+ ["Pane e crema di frutta secca","Frutta","Pasta con legumi passati","Merluzzo al forno con patate","Mela"],
+ ["Biscotti secchi e frutta","Frutta","Cous cous con pollo e zucchine","Mozzarella e verdure cotte","Pane tostato"],
+ ["Pane tostato e ricotta","Frutta","Pasta con zucca","Pollo in padella con carote","Pera"],
+ ["Fette biscottate e miele","Frutta","Riso con zucchine","Pizza margherita","Frutta"],
+ ["Colazione a scelta","Frutta","Pranzo a scelta","Cena libera","A scelta"]
+ ]},
+ semplice:{name:"Menù settimanale semplice e pratico",meals:[
+ ["Fette biscottate e marmellata","Banana","Pasta al pesto leggero","Uova strapazzate e patate","Cracker"],
+ ["Pane tostato e ricotta","Mela","Riso con pollo","Mozzarella e zucchine cotte","Frutta"],
+ ["Biscotti secchi e frutta","Pera","Pasta con zucchine","Hamburger magro e carote","Pane"],
+ ["Pane e miele","Banana","Cous cous con ceci","Frittata e patate","Frutta"],
+ ["Fette biscottate e crema 100% arachidi","Mela","Pasta con ricotta","Pollo al forno e verdure cotte","Cracker"],
+ ["Colazione a scelta","Frutta","Riso con verdure","Pizza","Frutta"],
+ ["Colazione a scelta","Frutta","Pranzo a scelta","Cena a scelta","A scelta"]
+ ]},
+ vario:{name:"Menù settimanale vario",meals:[
+ ["Pane tostato e ricotta","Frutta","Pasta con pomodorini (se tollerati)","Pesce bianco e patate","Mela"],
+ ["Fette biscottate e miele","Frutta","Orzo o riso con verdure","Pollo e carote","Cracker"],
+ ["Biscotti secchi e banana","Frutta","Pasta e lenticchie","Mozzarella e zucchine","Pera"],
+ ["Pane e crema di arachidi","Frutta","Riso con piselli","Uova e patate al forno","Pane tostato"],
+ ["Pane tostato e marmellata","Frutta","Pasta con zucca","Hamburger magro e verdure cotte","Mela"],
+ ["Colazione a scelta","Frutta","Cous cous con pollo","Pizza","Frutta"],
+ ["Colazione a scelta","Frutta","Pranzo a scelta","Cena a scelta","A scelta"]
+ ]}
+};
+function createFromTemplate(){
+ const key=menuTemplateSelect.value; if(!key||!menuTemplates[key]){alert("Seleziona prima un menù già pronto.");return;}
+ const t=menuTemplates[key],daysData={};
+ days.forEach((day,i)=>{daysData[day]={};mealSlots.forEach((slot,j)=>{daysData[day][slot]=t.meals[i][j]||"";});});
+ const m={id:"menu-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),name:t.name,days:daysData};
+ state.menus.push(m);state.activeMenuId=m.id;menuTemplateSelect.value="";save();
+}
 function currentMenu(){return state.menus.find(m=>m.id===state.activeMenuId)||state.menus[0]}
 function selectMenu(id){state.activeMenuId=id;save()}
 function createMenu(){let name=prompt("Come vuoi chiamare il nuovo menu?","Nuovo menu");if(name===null)return;let daysData={};days.forEach(d=>{daysData[d]={};mealSlots.forEach(m=>daysData[d][m]="")});let m={id:"menu-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),name:name.trim()||"Nuovo menu",days:daysData};state.menus.push(m);state.activeMenuId=m.id;save()}
